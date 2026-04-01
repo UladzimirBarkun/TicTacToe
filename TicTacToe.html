@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYBER::TTT // HACKING TERMINAL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --cyan: #00ffff;
+    --magenta: #ff00ff;
+    --green: #00ff41;
+    --dark: #0a0a0f;
+    --darker: #050508;
+    --grid-bg: #0d1117;
+    --cell-bg: #0f1923;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--darker);
+    color: var(--cyan);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+    animation: scanline-scroll 8s linear infinite;
+  }
+
+  /* Moving scanline */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 40px;
+    background: linear-gradient(transparent, rgba(0,255,255,0.03), transparent);
+    pointer-events: none;
+    z-index: 9998;
+    animation: scanline-move 4s linear infinite;
+  }
+
+  @keyframes scanline-scroll {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 4px; }
+  }
+
+  @keyframes scanline-move {
+    0% { top: -5%; }
+    100% { top: 105%; }
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .terminal-header {
+    text-align: center;
+    position: relative;
+  }
+
+  .terminal-header::before {
+    content: '// INITIALIZING CYBER-GAME PROTOCOL v2.077 //';
+    display: block;
+    font-size: 10px;
+    color: var(--green);
+    opacity: 0.7;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    animation: flicker 3s infinite;
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 5vw, 42px);
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    text-shadow:
+      0 0 10px var(--cyan),
+      0 0 20px var(--cyan),
+      0 0 40px var(--cyan),
+      0 0 80px rgba(0,255,255,0.4);
+    animation: glow-pulse 2s ease-in-out infinite alternate;
+  }
+
+  h1 span {
+    color: var(--magenta);
+    text-shadow:
+      0 0 10px var(--magenta),
+      0 0 20px var(--magenta),
+      0 0 40px var(--magenta);
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 4px;
+    opacity: 0.8;
+    margin-top: 6px;
+    animation: flicker 5s infinite 1s;
+  }
+
+  @keyframes glow-pulse {
+    from { text-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan), 0 0 40px var(--cyan); }
+    to   { text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan), 0 0 80px var(--cyan), 0 0 120px rgba(0,255,255,0.3); }
+  }
+
+  @keyframes flicker {
+    0%,19%,21%,23%,25%,54%,56%,100% { opacity: 0.8; }
+    20%,22%,24%,55% { opacity: 0.2; }
+  }
+
+  /* Status bar */
+  .status-bar {
+    width: 100%;
+    max-width: 360px;
+    border: 1px solid rgba(0,255,255,0.3);
+    background: rgba(0,255,255,0.03);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    letter-spacing: 2px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .status-bar::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    animation: scan 2.5s linear infinite;
+  }
+
+  @keyframes scan {
+    0% { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  .status-label {
+    color: rgba(0,255,255,0.5);
+    font-size: 10px;
+    letter-spacing: 3px;
+  }
+
+  .status-value {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.3s;
+  }
+
+  .status-value.player-x {
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan);
+  }
+
+  .status-value.player-o {
+    color: var(--magenta);
+    text-shadow: 0 0 10px var(--magenta), 0 0 20px var(--magenta);
+  }
+
+  .status-value.winner {
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green), 0 0 20px var(--green);
+    animation: winner-pulse 0.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes winner-pulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.1); }
+  }
+
+  /* Game board wrapper */
+  .board-wrapper {
+    position: relative;
+    padding: 20px;
+    border: 1px solid rgba(0,255,255,0.2);
+    background: rgba(0,20,30,0.6);
+    box-shadow:
+      0 0 30px rgba(0,255,255,0.1),
+      inset 0 0 30px rgba(0,0,0,0.5);
+  }
+
+  .board-wrapper::before,
+  .board-wrapper::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--cyan);
+    border-style: solid;
+  }
+  .board-wrapper::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .board-wrapper::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .corner-tr, .corner-bl {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--cyan);
+    border-style: solid;
+  }
+  .corner-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .corner-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+
+  /* Grid */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: rgba(0,255,255,0.15);
+    padding: 4px;
+  }
+
+  .cell {
+    width: clamp(90px, 25vw, 120px);
+    height: clamp(90px, 25vw, 120px);
+    background: var(--cell-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.2s;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(32px, 10vw, 52px);
+    font-weight: 900;
+    user-select: none;
+  }
+
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(0,255,255,0.08) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .cell:hover:not(.taken) {
+    background: rgba(0,255,255,0.06);
+    box-shadow: inset 0 0 20px rgba(0,255,255,0.1);
+  }
+
+  .cell:hover:not(.taken)::before { opacity: 1; }
+
+  .cell.taken { cursor: default; }
+
+  .cell .mark {
+    display: inline-block;
+    animation: mark-appear 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    transform: scale(0);
+  }
+
+  @keyframes mark-appear {
+    0%   { transform: scale(0) rotate(-20deg); opacity: 0; }
+    60%  { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .cell .mark.x {
+    color: var(--cyan);
+    text-shadow:
+      0 0 10px var(--cyan),
+      0 0 20px var(--cyan),
+      0 0 40px rgba(0,255,255,0.6);
+  }
+
+  .cell .mark.o {
+    color: var(--magenta);
+    text-shadow:
+      0 0 10px var(--magenta),
+      0 0 20px var(--magenta),
+      0 0 40px rgba(255,0,255,0.6);
+  }
+
+  .cell.winner-cell {
+    background: rgba(0,255,65,0.08);
+    animation: winner-cell-glow 0.6s ease-in-out infinite alternate;
+  }
+
+  .cell.winner-cell .mark.x {
+    color: var(--green);
+    text-shadow: 0 0 15px var(--green), 0 0 30px var(--green), 0 0 60px var(--green);
+  }
+
+  .cell.winner-cell .mark.o {
+    color: var(--green);
+    text-shadow: 0 0 15px var(--green), 0 0 30px var(--green), 0 0 60px var(--green);
+  }
+
+  @keyframes winner-cell-glow {
+    from { background: rgba(0,255,65,0.05); box-shadow: inset 0 0 20px rgba(0,255,65,0.1); }
+    to   { background: rgba(0,255,65,0.15); box-shadow: inset 0 0 40px rgba(0,255,65,0.25); }
+  }
+
+  /* Score panel */
+  .score-panel {
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+
+  .score-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    border: 1px solid;
+    min-width: 80px;
+  }
+
+  .score-item.x-score {
+    border-color: rgba(0,255,255,0.4);
+    background: rgba(0,255,255,0.03);
+  }
+
+  .score-item.o-score {
+    border-color: rgba(255,0,255,0.4);
+    background: rgba(255,0,255,0.03);
+  }
+
+  .score-item.draw-score {
+    border-color: rgba(0,255,65,0.3);
+    background: rgba(0,255,65,0.02);
+  }
+
+  .score-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    opacity: 0.6;
+  }
+
+  .score-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .x-score .score-num {
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan);
+  }
+
+  .o-score .score-num {
+    color: var(--magenta);
+    text-shadow: 0 0 10px var(--magenta);
+  }
+
+  .draw-score .score-num {
+    color: var(--green);
+    text-shadow: 0 0 10px var(--green);
+  }
+
+  /* Buttons */
+  .btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 12px 32px;
+    border: 1px solid var(--cyan);
+    background: transparent;
+    color: var(--cyan);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+    text-shadow: 0 0 8px var(--cyan);
+    box-shadow: 0 0 15px rgba(0,255,255,0.15), inset 0 0 15px rgba(0,255,255,0.05);
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0,255,255,0.15), transparent);
+    transition: left 0.4s;
+  }
+
+  .btn:hover {
+    background: rgba(0,255,255,0.1);
+    box-shadow: 0 0 25px rgba(0,255,255,0.3), inset 0 0 25px rgba(0,255,255,0.1);
+    transform: translateY(-1px);
+  }
+
+  .btn:hover::before { left: 100%; }
+  .btn:active { transform: translateY(1px); }
+
+  /* Message overlay */
+  .message-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    backdrop-filter: blur(4px);
+  }
+
+  .message-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .message-box {
+    text-align: center;
+    padding: 40px 50px;
+    border: 1px solid var(--cyan);
+    background: rgba(0,10,20,0.95);
+    box-shadow:
+      0 0 40px rgba(0,255,255,0.3),
+      0 0 80px rgba(0,255,255,0.1),
+      inset 0 0 40px rgba(0,0,0,0.8);
+    position: relative;
+    animation: box-appear 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+
+  @keyframes box-appear {
+    from { transform: scale(0.8) translateY(20px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .message-box::before,
+  .message-box::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border-color: var(--magenta);
+    border-style: solid;
+  }
+  .message-box::before { top: -1px; left: -1px; border-width: 3px 0 0 3px; }
+  .message-box::after  { bottom: -1px; right: -1px; border-width: 0 3px 3px 0; }
+
+  .msg-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--green);
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+
+  .msg-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(24px, 6vw, 36px);
+    font-weight: 900;
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+  }
+
+  .msg-title.win-x {
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan);
+  }
+
+  .msg-title.win-o {
+    color: var(--magenta);
+    text-shadow: 0 0 20px var(--magenta), 0 0 40px var(--magenta);
+  }
+
+  .msg-title.draw {
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green), 0 0 40px var(--green);
+  }
+
+  .msg-sub {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: rgba(0,255,255,0.6);
+    margin-bottom: 28px;
+  }
+
+  /* Footer */
+  .footer {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: rgba(0,255,255,0.25);
+    animation: flicker 7s infinite 2s;
+  }
+
+  /* Glitch effect for h1 */
+  .glitch {
+    position: relative;
+    animation: glitch-main 4s infinite;
+  }
+
+  @keyframes glitch-main {
+    0%, 90%, 100% { transform: none; }
+    91% { transform: skew(-1deg); }
+    92% { transform: skew(1deg) translateX(2px); }
+    93% { transform: none; }
+    95% { transform: skew(-0.5deg) translateX(-2px); }
+    96% { transform: none; }
+  }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .score-panel { gap: 10px; }
+    .score-item { padding: 6px 12px; min-width: 65px; }
+    .message-box { padding: 30px 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="terminal-header">
+    <h1 class="glitch">TIC<span>::</span>TAC<span>::</span>TOE</h1>
+    <div class="subtitle">[ NEURAL COMBAT PROTOCOL ENGAGED ]</div>
+  </div>
+
+  <div class="status-bar">
+    <span class="status-label">OPERATOR</span>
+    <span class="status-value player-x" id="status-value">PLAYER_X</span>
+    <span class="status-label">ACTIVE</span>
+  </div>
+
+  <div class="board-wrapper">
+    <div class="corner-tr"></div>
+    <div class="corner-bl"></div>
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="score-panel">
+    <div class="score-item x-score">
+      <span class="score-label">PLAYER_X</span>
+      <span class="score-num" id="score-x">0</span>
+    </div>
+    <div class="score-item draw-score">
+      <span class="score-label">DRAW</span>
+      <span class="score-num" id="score-draw">0</span>
+    </div>
+    <div class="score-item o-score">
+      <span class="score-label">PLAYER_O</span>
+      <span class="score-num" id="score-o">0</span>
+    </div>
+  </div>
+
+  <button class="btn" id="restart-btn">[ RESTART SEQUENCE ]</button>
+
+  <div class="footer">// SYS::CYBER_GAME v2.077 // ALL NODES OPERATIONAL //</div>
+</div>
+
+<!-- Result overlay -->
+<div class="message-overlay" id="overlay">
+  <div class="message-box">
+    <div class="msg-label" id="msg-label">// RESULT //</div>
+    <div class="msg-title" id="msg-title">PLAYER_X WINS</div>
+    <div class="msg-sub" id="msg-sub">SYSTEM DOMINATED</div>
+    <button class="btn" id="overlay-btn">[ NEXT ROUND ]</button>
+  </div>
+</div>
+
+<script>
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;
+
+  function getAudioCtx() {
+    if (!ctx) ctx = new AudioCtx();
+    return ctx;
+  }
+
+  function playTone(freq, type, duration, vol = 0.3) {
+    try {
+      const ac = getAudioCtx();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.5, ac.currentTime + duration);
+      gain.gain.setValueAtTime(vol, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+      osc.start(ac.currentTime);
+      osc.stop(ac.currentTime + duration);
+    } catch(e) {}
+  }
+
+  function sfxClick(player) {
+    if (player === 'X') {
+      playTone(880, 'square', 0.12, 0.2);
+      setTimeout(() => playTone(1100, 'square', 0.1, 0.1), 60);
+    } else {
+      playTone(440, 'sawtooth', 0.12, 0.2);
+      setTimeout(() => playTone(550, 'sawtooth', 0.1, 0.1), 60);
+    }
+  }
+
+  function sfxWin() {
+    const notes = [523, 659, 784, 1047];
+    notes.forEach((n, i) => setTimeout(() => playTone(n, 'square', 0.3, 0.25), i * 120));
+  }
+
+  function sfxDraw() {
+    playTone(300, 'sawtooth', 0.4, 0.2);
+    setTimeout(() => playTone(250, 'sawtooth', 0.4, 0.2), 200);
+  }
+
+  const WIN_COMBOS = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  let board = Array(9).fill(null);
+  let current = 'X';
+  let gameOver = false;
+  let scores = { X: 0, O: 0, draw: 0 };
+
+  const boardEl = document.getElementById('board');
+  const statusVal = document.getElementById('status-value');
+  const scoreX = document.getElementById('score-x');
+  const scoreO = document.getElementById('score-o');
+  const scoreDraw = document.getElementById('score-draw');
+  const overlay = document.getElementById('overlay');
+  const msgTitle = document.getElementById('msg-title');
+  const msgSub = document.getElementById('msg-sub');
+  const msgLabel = document.getElementById('msg-label');
+
+  function createBoard() {
+    boardEl.innerHTML = '';
+    board.forEach((_, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      cell.addEventListener('click', handleClick);
+      boardEl.appendChild(cell);
+    });
+  }
+
+  function handleClick(e) {
+    const i = +e.currentTarget.dataset.index;
+    if (board[i] || gameOver) return;
+
+    board[i] = current;
+    renderCell(i, current);
+    sfxClick(current);
+
+    const winner = checkWinner();
+    if (winner) {
+      gameOver = true;
+      highlightWinner(winner.combo);
+      scores[current]++;
+      updateScores();
+      setTimeout(() => showOverlay('win', current), 600);
+      sfxWin();
+    } else if (board.every(Boolean)) {
+      gameOver = true;
+      scores.draw++;
+      updateScores();
+      setTimeout(() => showOverlay('draw'), 600);
+      sfxDraw();
+    } else {
+      current = current === 'X' ? 'O' : 'X';
+      updateStatus();
+    }
+  }
+
+  function renderCell(i, player) {
+    const cell = boardEl.children[i];
+    cell.classList.add('taken');
+    const mark = document.createElement('span');
+    mark.className = `mark ${player.toLowerCase()}`;
+    mark.textContent = player;
+    cell.appendChild(mark);
+  }
+
+  function checkWinner() {
+    for (const combo of WIN_COMBOS) {
+      const [a, b, c] = combo;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return { player: board[a], combo };
+      }
+    }
+    return null;
+  }
+
+  function highlightWinner(combo) {
+    combo.forEach(i => boardEl.children[i].classList.add('winner-cell'));
+  }
+
+  function updateStatus() {
+    statusVal.textContent = `PLAYER_${current}`;
+    statusVal.className = `status-value player-${current.toLowerCase()}`;
+  }
+
+  function updateScores() {
+    scoreX.textContent = scores.X;
+    scoreO.textContent = scores.O;
+    scoreDraw.textContent = scores.draw;
+  }
+
+  function showOverlay(type, player) {
+    if (type === 'win') {
+      msgLabel.textContent = '// ACCESS GRANTED //';
+      msgTitle.textContent = `PLAYER_${player} WINS`;
+      msgTitle.className = `msg-title win-${player.toLowerCase()}`;
+      msgSub.textContent = 'SYSTEM DOMINATED — NEURAL LINK SEVERED';
+    } else {
+      msgLabel.textContent = '// SYSTEM STALEMATE //';
+      msgTitle.textContent = 'DRAW';
+      msgTitle.className = 'msg-title draw';
+      msgSub.textContent = 'DEADLOCK DETECTED — REBOOTING...';
+    }
+    overlay.classList.add('show');
+  }
+
+  function resetGame() {
+    board = Array(9).fill(null);
+    current = 'X';
+    gameOver = false;
+    createBoard();
+    updateStatus();
+    overlay.classList.remove('show');
+  }
+
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    scores = { X: 0, O: 0, draw: 0 };
+    updateScores();
+    resetGame();
+  });
+
+  document.getElementById('overlay-btn').addEventListener('click', resetGame);
+
+  createBoard();
+  updateStatus();
+</script>
+</body>
+</html>
